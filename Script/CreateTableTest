@@ -1,10 +1,10 @@
 create database equipamentosMedicos
 go
-
+ 
 use equipamentosMedicos
 go
-
-
+ 
+ 
 CREATE TABLE equipamentos (
 cod_equipamento int PRIMARY KEY IDENTITY(1, 1),
 nome varchar(50) NOT NULL,
@@ -21,7 +21,7 @@ cod_fornecedor smallint NOT NULL,
 CONSTRAINT ck_equipamentos_calibracao CHECK (data_proxima_calibracao >= data_ultima_calibracao)
 )
 GO
-
+ 
 CREATE TABLE fornecedores (
 cod_fornecedor smallint PRIMARY KEY IDENTITY(1, 1),
 nome varchar(50) NOT NULL,
@@ -32,7 +32,7 @@ email varchar(100),
 ranking tinyint CHECK (ranking BETWEEN 1 AND 5)
 )
 GO
-
+ 
 CREATE TABLE clientes (
 cod_cliente int PRIMARY KEY IDENTITY(1, 1),
 tipo_pessoa char(1) NOT NULL CHECK (tipo_pessoa IN ('F', 'J')),
@@ -50,21 +50,21 @@ uf char(2),
 data_cadastro date NOT NULL DEFAULT (getdate())
 )
 GO
-
+ 
 CREATE TABLE clientes_pf (
 cod_cliente int PRIMARY KEY,
 cpf char(11) UNIQUE NOT NULL,
 data_nascimento date NOT NULL
 )
 GO
-
+ 
 CREATE TABLE clientes_pj (
 cod_cliente int PRIMARY KEY,
 cnpj char(14) UNIQUE NOT NULL,
 inscricao_estadual varchar(20)
 )
 GO
-
+ 
 CREATE TABLE financeiro (
 cod_pagamento int PRIMARY KEY IDENTITY(1, 1),
 cod_contrato int NOT NULL,
@@ -75,7 +75,7 @@ forma_pagamento varchar(15) CHECK (forma_pagamento IN ('pix', 'boleto', 'cartao'
 status varchar(15) NOT NULL CHECK (status IN ('pendente', 'pago', 'atrasado')) DEFAULT 'pendente'
 )
 GO
-
+ 
 CREATE TABLE contratos (
 cod_contrato int PRIMARY KEY IDENTITY(1, 1),
 cod_cliente int NOT NULL,
@@ -87,7 +87,7 @@ status varchar(15) NOT NULL CHECK (status IN ('ativo', 'encerrado', 'atrasado'))
 CONSTRAINT ck_contratos_datas CHECK (data_fim_prevista >= data_inicio)
 )
 GO
-
+ 
 CREATE TABLE itens_contrato (
 cod_contrato int NOT NULL,
 cod_equipamento int NOT NULL,
@@ -95,7 +95,7 @@ valor_acordado numeric(10,2) NOT NULL CHECK (valor_acordado > 0),
 PRIMARY KEY (cod_contrato, cod_equipamento)
 )
 GO
-
+ 
 CREATE TABLE funcionarios (
 cod_funcionario smallint PRIMARY KEY IDENTITY(1, 1),
 nome_funcionario varchar(50) NOT NULL,
@@ -107,14 +107,14 @@ remuneracao numeric(10,2) NOT NULL CHECK (remuneracao > 0),
 CONSTRAINT ck_funcionarios_datas CHECK (data_demissao IS NULL OR data_demissao >= data_contratacao)
 )
 GO
-
+ 
 CREATE TABLE funcoes (
 cod_funcao tinyint PRIMARY KEY IDENTITY(1, 1),
 nome_funcao varchar(50) UNIQUE NOT NULL,
 descricao_funcao varchar(200)
 )
 GO
-
+ 
 CREATE TABLE manutencoes (
 cod_manutencao int PRIMARY KEY IDENTITY(1, 1),
 cod_equipamento int NOT NULL,
@@ -128,7 +128,7 @@ custo numeric(10,2) NOT NULL CHECK (custo >= 0) DEFAULT (0),
 CONSTRAINT ck_manutencoes_datas CHECK (data_saida IS NULL OR data_saida >= data_entrada)
 )
 GO
-
+ 
 CREATE TABLE orcamentos (
 cod_orcamento smallint PRIMARY KEY IDENTITY(1, 1),
 cod_cliente int NOT NULL,
@@ -138,7 +138,7 @@ valor_previsto numeric(10,2) NOT NULL CHECK (valor_previsto >= 0),
 valor_total_gasto numeric(10,2) NOT NULL CHECK (valor_total_gasto >= 0) DEFAULT (0)
 )
 GO
-
+ 
 CREATE TABLE chamados (
 cod_chamado int PRIMARY KEY IDENTITY(1, 1),
 cod_cliente int NOT NULL,
@@ -153,7 +153,7 @@ data_fechamento smalldatetime,
 CONSTRAINT ck_chamados_datas CHECK (data_fechamento IS NULL OR data_fechamento >= data_abertura)
 )
 GO
-
+ 
 CREATE TABLE logistica (
 cod_entrega int PRIMARY KEY IDENTITY(1, 1),
 cod_contrato int NOT NULL,
@@ -169,7 +169,7 @@ observacao varchar(200),
 status varchar(15) NOT NULL CHECK (status IN ('agendada', 'em rota', 'concluida', 'cancelada')) DEFAULT 'agendada'
 )
 GO
-
+ 
 CREATE TABLE valores_locacao (
 cod_valores int PRIMARY KEY IDENTITY(1, 1),
 cod_equipamento int NOT NULL,
@@ -179,63 +179,63 @@ vigencia_fim date,
 CONSTRAINT ck_valores_vigencia CHECK (vigencia_fim IS NULL OR vigencia_fim >= vigencia_inicio)
 )
 GO
-
+ 
 ALTER TABLE equipamentos ADD FOREIGN KEY (cod_fornecedor) REFERENCES fornecedores (cod_fornecedor)
 GO
-
+ 
 ALTER TABLE clientes_pf ADD FOREIGN KEY (cod_cliente) REFERENCES clientes (cod_cliente)
 GO
-
+ 
 ALTER TABLE clientes_pj ADD FOREIGN KEY (cod_cliente) REFERENCES clientes (cod_cliente)
 GO
-
+ 
 ALTER TABLE financeiro ADD FOREIGN KEY (cod_contrato) REFERENCES contratos (cod_contrato)
 GO
-
+ 
 ALTER TABLE contratos ADD FOREIGN KEY (cod_cliente) REFERENCES clientes (cod_cliente)
 GO
-
+ 
 ALTER TABLE contratos ADD FOREIGN KEY (cod_funcionario) REFERENCES funcionarios (cod_funcionario)
 GO
-
+ 
 ALTER TABLE itens_contrato ADD FOREIGN KEY (cod_contrato) REFERENCES contratos (cod_contrato)
 GO
-
+ 
 ALTER TABLE itens_contrato ADD FOREIGN KEY (cod_equipamento) REFERENCES equipamentos (cod_equipamento)
 GO
-
+ 
 ALTER TABLE funcionarios ADD FOREIGN KEY (cod_funcao) REFERENCES funcoes (cod_funcao)
 GO
-
+ 
 ALTER TABLE manutencoes ADD FOREIGN KEY (cod_equipamento) REFERENCES equipamentos (cod_equipamento)
 GO
-
+ 
 ALTER TABLE manutencoes ADD FOREIGN KEY (cod_funcionario) REFERENCES funcionarios (cod_funcionario)
 GO
-
+ 
 ALTER TABLE manutencoes ADD FOREIGN KEY (cod_fornecedor) REFERENCES fornecedores (cod_fornecedor)
 GO
-
+ 
 ALTER TABLE orcamentos ADD FOREIGN KEY (cod_cliente) REFERENCES clientes (cod_cliente)
 GO
-
+ 
 ALTER TABLE chamados ADD FOREIGN KEY (cod_cliente) REFERENCES clientes (cod_cliente)
 GO
-
+ 
 ALTER TABLE chamados ADD FOREIGN KEY (cod_funcionario) REFERENCES funcionarios (cod_funcionario)
 GO
-
+ 
 ALTER TABLE chamados ADD FOREIGN KEY (cod_contrato) REFERENCES contratos (cod_contrato)
 GO
-
+ 
 ALTER TABLE chamados ADD FOREIGN KEY (cod_equipamento) REFERENCES equipamentos (cod_equipamento)
 GO
-
+ 
 ALTER TABLE logistica ADD FOREIGN KEY (cod_contrato) REFERENCES contratos (cod_contrato)
 GO
-
+ 
 ALTER TABLE logistica ADD FOREIGN KEY (cod_funcionario) REFERENCES funcionarios (cod_funcionario)
 GO
-
+ 
 ALTER TABLE valores_locacao ADD FOREIGN KEY (cod_equipamento) REFERENCES equipamentos (cod_equipamento)
 GO
