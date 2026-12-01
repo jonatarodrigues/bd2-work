@@ -18,10 +18,13 @@ GO
 
 -- Índice: permite Index Seek no filtro dos últimos 12 meses (data_inicio).
 -- Também é reaproveitado pela pergunta 4 (receita no período).
-DROP INDEX IF EXISTS idx_contratos_data_inicio ON dbo.contratos;
-GO
-CREATE NONCLUSTERED INDEX idx_contratos_data_inicio
-    ON dbo.contratos (data_inicio);
+-- Cria só se ainda não existir: o script pode rodar várias vezes sem erro
+-- e sem recriar à toa um índice que já está no banco.
+IF NOT EXISTS (SELECT 1 FROM sys.indexes
+               WHERE name = 'idx_contratos_data_inicio'
+                 AND object_id = OBJECT_ID('dbo.contratos'))
+    CREATE NONCLUSTERED INDEX idx_contratos_data_inicio
+        ON dbo.contratos (data_inicio);
 GO
 
 EXEC sp_helpindex 'dbo.contratos';
