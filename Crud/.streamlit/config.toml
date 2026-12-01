@@ -1,0 +1,9 @@
+# Só aceita acesso deste próprio computador (localhost).
+# Sem isso, outro PC da mesma rede (ex.: laboratório) conseguiria abrir a tela
+# e usar a conexão com o usuário do Windows de quem está rodando o CRUD.
+[server]
+address = "localhost"
+port = 8501
+
+[browser]
+gatherUsageStats = false

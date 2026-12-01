@@ -36,16 +36,22 @@ def escolher_driver():
     return next((d for d in DRIVERS_PREFERIDOS if d in instalados), None)
 
 
+def odbc(valor):
+    """Protege um valor digitado na tela: entre chaves, um ';' ou '=' dentro
+    da senha (por exemplo) não vira um novo parâmetro da conexão."""
+    return "{" + str(valor).replace("}", "}}") + "}"
+
+
 def montar_conn_str(servidor, banco, windows_auth, usuario, senha):
     # TrustServerCertificate só faz diferença no Driver 18 (que criptografa por
     # padrão e recusa o certificado autoassinado do SQL Express); os outros ignoram.
     base = (
-        f"DRIVER={{{escolher_driver()}}};"
-        f"SERVER={servidor};DATABASE={banco};TrustServerCertificate=yes;"
+        f"DRIVER={odbc(escolher_driver())};"
+        f"SERVER={odbc(servidor)};DATABASE={odbc(banco)};TrustServerCertificate=yes;"
     )
     if windows_auth:
         return base + "Trusted_Connection=yes;"
-    return base + f"UID={usuario};PWD={senha};"
+    return base + f"UID={odbc(usuario)};PWD={odbc(senha)};"
 
 
 def conectar():
@@ -117,7 +123,7 @@ with st.sidebar:
     usuario = st.text_input("Usuário", "sa", disabled=windows_auth)
     senha = st.text_input("Senha", type="password", disabled=windows_auth)
 
-    if st.button("Conectar", type="primary", use_container_width=True):
+    if st.button("Conectar", type="primary", width="stretch"):
         conn_str = montar_conn_str(servidor, banco, windows_auth, usuario, senha)
         try:
             pyodbc.connect(conn_str, timeout=5).close()
@@ -127,7 +133,7 @@ with st.sidebar:
             st.session_state.pop("conn_str", None)
             st.error(f"Falha ao conectar: {e}")
 
-    if "conn_str" in st.session_state and st.button("Desconectar", use_container_width=True):
+    if "conn_str" in st.session_state and st.button("Desconectar", width="stretch"):
         st.session_state.pop("conn_str")
         st.rerun()
 
@@ -225,7 +231,7 @@ if aba == LISTAR:
         f = filtro.lower()
         df = df[df.apply(lambda r: f in f"{r.nome} {r.modelo} {r.numero_serie}".lower(), axis=1)]
     st.caption(f"{len(df)} equipamento(s)")
-    st.dataframe(df.drop(columns="cod_fornecedor"), hide_index=True, use_container_width=True)
+    st.dataframe(df.drop(columns="cod_fornecedor"), hide_index=True, width="stretch")
 
 if aba == ADICIONAR:
     with st.form("form_add", clear_on_submit=True):
