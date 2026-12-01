@@ -49,8 +49,8 @@ SELECT e.fabricante,
        r.receita_total,
        DENSE_RANK() OVER (PARTITION BY e.fabricante
                           ORDER BY r.receita_total DESC) AS ranking_fabricante,
-       CAST(100.0 * r.receita_total / SUM(r.receita_total) OVER ()
-            AS numeric(5,2))                             AS pct_faturamento
+       CONVERT(numeric(5,2),
+               100.0 * r.receita_total / SUM(r.receita_total) OVER ()) AS pct_faturamento
 FROM receita AS r
 INNER JOIN dbo.equipamentos AS e
     ON e.cod_equipamento = r.cod_equipamento
