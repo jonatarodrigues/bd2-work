@@ -239,3 +239,8 @@ GO
  
 ALTER TABLE valores_locacao ADD FOREIGN KEY (cod_equipamento) REFERENCES equipamentos (cod_equipamento)
 GO
+
+CREATE NONCLUSTERED INDEX idx_chamados_equip_abertura
+ON chamados (cod_equipamento, data_abertura)
+INCLUDE (prioridade, data_fechamento);
+GO
