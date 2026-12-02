@@ -1,8 +1,4 @@
-CREATE NONCLUSTERED INDEX idx_chamados_equip_abertura
-    ON chamados (cod_equipamento, data_abertura)
-    INCLUDE (prioridade, data_fechamento);
-GO
- 
+
 WITH ch AS (
   SELECT cod_equipamento, data_abertura, data_fechamento, prioridade,
       LAG(data_abertura) OVER (PARTITION BY cod_equipamento
