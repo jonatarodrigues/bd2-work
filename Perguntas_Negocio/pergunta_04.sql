@@ -1,4 +1,6 @@
-﻿DROP INDEX IF EXISTS ix_manutencoes_data_entrada ON manutencoes;
+﻿IF EXISTS(SELECT 1 FROM sys.indexes
+          WHERE name = 'ix_manutencoes_data_entrada')
+    DROP INDEX ix_manutencoes_data_entrada ON manutencoes;
 GO
 CREATE NONCLUSTERED INDEX ix_manutencoes_data_entrada
     ON manutencoes (data_entrada)
@@ -8,9 +10,7 @@ GO
 EXEC sp_helpindex manutencoes;
 GO
 
-DROP PROCEDURE IF EXISTS pr_candidatos_descarte;
-GO
-CREATE PROCEDURE pr_candidatos_descarte (@inicio date, @fim date) AS
+CREATE OR ALTER PROCEDURE pr_candidatos_descarte (@inicio date, @fim date) AS
 BEGIN
     WITH custo_manutencao AS (
         SELECT  cod_equipamento,
