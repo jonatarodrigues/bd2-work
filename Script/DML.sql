@@ -1,4 +1,9 @@
-﻿BEGIN TRAN;
+﻿-- Carga de dados de exemplo (DDL V2), no minimo 20 registros nas tabelas principais
+-- os dados fazem sentido entre si: equipamento locado está num contrato não devolvido,
+-- o cliente do chamado é o dono do contrato e nenhum equipamento está em dois contratos ao mesmo tempo
+-- ordem dos INSERTs por causa das FKs: tabelas pai primeiro (fornecedores, funcoes, clientes...)
+-- tudo numa transação: ou entra tudo ou nada
+BEGIN TRAN;
 GO
 
 INSERT INTO fornecedores (nome, cnpj, uf, telefone, email, ranking) VALUES
@@ -55,6 +60,8 @@ INSERT INTO funcionarios (nome_funcionario, data_contratacao, data_demissao, dat
   ('Henrique Colombo', '2024-09-21', NULL, '1985-05-05', 4, 2900.00);
 GO
 
+-- clientes guarda o que é comum, clientes_pf e clientes_pj guardam o especifico de cada tipo (especialização)
+-- senha_hash recebe o hash da senha, nunca a senha em texto puro
 INSERT INTO clientes (tipo_pessoa, nome, telefone, email, senha_hash, cep, logradouro, numero, complemento, bairro, cidade, uf, data_cadastro) VALUES
   ('F', 'Maria Aparecida Bortolotto', '(48) 99103-1041', 'maria.bortolotto@email.com', '$2b$10$caae655b2617405e721d27d433331d27adb871354ce6c9be45acc', '88837013', 'Av. Centenário', '117', NULL, 'Centro', 'Criciúma', 'SC', '2025-01-18'),
   ('F', 'José Carlos Ghislandi', '(48) 99106-1082', 'jose.ghislandi@email.com', '$2b$10$d2c1e5a11019ad30e5e19ea15ad1f0ec0ea5107159099e34c66f7', '88874026', 'Rua Cel. Pedro Benedet', '134', NULL, 'Pinheirinho', 'Criciúma', 'SC', '2025-02-04'),
@@ -104,6 +111,7 @@ INSERT INTO clientes_pj (cod_cliente, cnpj, inscricao_estadual) VALUES
   (20, '08783220000140', '250024680');
 GO
 
+-- status sem acento (disponivel, locado, manutencao) por causa do CHECK do DDL V2
 INSERT INTO equipamentos (nome, modelo, fabricante, numero_serie, peso_kg, data_aquisicao, valor_aquisicao, data_ultima_calibracao, data_proxima_calibracao, status, cod_fornecedor) VALUES
   ('Concentrador de Oxigênio', 'EverFlo 5L', 'Philips', 'PHI-EVER-20230001', 14.00, '2023-02-02', 6500.00, '2025-09-02', '2026-09-02', 'locado', 2),
   ('Concentrador de Oxigênio', 'EverFlo 5L', 'Philips', 'PHI-EVER-20230002', 14.00, '2023-02-25', 6500.00, '2023-02-25', '2024-02-25', 'locado', 2),
@@ -179,6 +187,7 @@ INSERT INTO contratos (cod_cliente, cod_funcionario, data_inicio, data_fim_previ
   (19, 2, '2026-11-03', '2027-02-03', NULL, 'ativo');
 GO
 
+-- itens_contrato resolve o N x N entre contratos e equipamentos, com o valor negociado
 INSERT INTO itens_contrato (cod_contrato, cod_equipamento, valor_acordado) VALUES
   (1, 1, 450.00),
   (1, 7, 150.00),
@@ -220,6 +229,7 @@ INSERT INTO itens_contrato (cod_contrato, cod_equipamento, valor_acordado) VALUE
   (20, 16, 210.00);
 GO
 
+-- uma parcela por mês de contrato, com algumas em atraso pra pergunta de inadimplencia
 INSERT INTO financeiro (cod_contrato, valor, data_vencimento, data_pagamento, forma_pagamento, status) VALUES
   (1, 600.00, '2025-06-07', '2025-06-06', 'boleto', 'pago'),
   (1, 600.00, '2025-07-07', '2025-07-05', 'cartao', 'pago'),
@@ -355,6 +365,7 @@ INSERT INTO orcamentos (cod_cliente, valor_orcamento, descricao, valor_previsto,
   (14, 560.00, 'Locação de colchão pneumático por 2 mês(es)', 560.00, 0.00);
 GO
 
+-- chamados repetidos no mesmo equipamento em até 30 dias pra pergunta 06 (defeitos recorrentes)
 INSERT INTO chamados (cod_cliente, cod_funcionario, cod_contrato, cod_equipamento, descricao, prioridade, status, data_abertura, data_fechamento) VALUES
   (1, 13, 1, 1, 'Equipamento não liga', 'baixa', 'resolvido', '20250612 08:00:00', '20250612 10:00:00'),
   (5, 14, 4, 12, 'Alarme disparando sem motivo', 'urgente', 'fechado', '20250821 09:07:00', '20250822 12:11:00'),
@@ -429,6 +440,7 @@ INSERT INTO logistica (cod_contrato, cod_funcionario, tipo, data_prevista, data_
   (20, 9, 'entrega', '2026-11-02', '2026-11-02', '88803247', 'Rua Desembargador Pedro Silva, 423 - Centro', 'Morro da Fumaça', 'SC', NULL, 'concluida');
 GO
 
+-- conferencia: quantidade de linhas por tabela antes do COMMIT
 SELECT 'fornecedores' AS tabela, COUNT(*) AS linhas FROM fornecedores UNION ALL
 SELECT 'funcoes', COUNT(*) FROM funcoes UNION ALL
 SELECT 'funcionarios', COUNT(*) FROM funcionarios UNION ALL
@@ -446,6 +458,7 @@ SELECT 'chamados', COUNT(*) FROM chamados UNION ALL
 SELECT 'logistica', COUNT(*) FROM logistica;
 GO
 
+-- @@TRANCOUNT tem que ser 1 (a transação aberta no começo)
 SELECT @@TRANCOUNT AS transacoes_abertas;
 GO
 COMMIT;
