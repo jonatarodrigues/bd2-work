@@ -1,11 +1,12 @@
-﻿-- Pergunta 05: qual a taxa de ocupação da frota por fabricante (locados, em manutenção e disponíveis)
+/*- Pergunta 05: qual a taxa de ocupação da frota por fabricante (locados, em manutenção e disponíveis)
 
--- Trigger: a consulta conta os equipamentos pelo status, então a trigger garante que ele esteja certo
--- quando o contrato é devolvido ela muda os equipamentos pra disponivel e o contrato pra encerrado sozinha
--- não roda no SELECT, ela trabalha antes mantendo os dados certos
--- AFTER UPDATE: dispara depois de qualquer alteração em contratos
--- deleted = linha antes da alteração / inserted = linha depois
--- só age se a data_devolucao era nula e agora foi preenchida (acabou de ser devolvido)
+ Trigger: a consulta conta os equipamentos pelo status, então a trigger garante que ele esteja certo
+ quando o contrato é devolvido ela muda os equipamentos pra disponivel e o contrato pra encerrado sozinha
+ não roda no SELECT, ela trabalha antes mantendo os dados certos
+ AFTER UPDATE: dispara depois de qualquer alteração em contratos
+ deleted = linha antes da alteração / inserted = linha depois
+ só age se a data_devolucao era nula e agora foi preenchida (acabou de ser devolvido) */
+
 CREATE OR ALTER TRIGGER trg_devolucao_contrato
 ON contratos
 AFTER UPDATE
