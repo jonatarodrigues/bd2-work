@@ -40,8 +40,8 @@ Cada pergunta tem seu próprio script, com a criação dos índices que a consul
 | 2 | Quais clientes estão inadimplentes e qual o valor total em atraso de cada um (com filtro opcional por UF)? | Stored procedure com parâmetros, JOIN, índice filtrado | `idx_financeiro_em_aberto` | [pergunta_02.sql](Perguntas_Negocio/pergunta_02.sql) |
 | 3 | Quais equipamentos que estão hoje com clientes têm a calibração vencida ou vencendo nos próximos 30 dias, e com quem estão? | JOIN, subconsulta | `idx_equipamentos_prox_calibracao`, `idx_itens_contrato_equipamento` | [pergunta_03.sql](Perguntas_Negocio/pergunta_03.sql) |
 | 4 | Quais equipamentos custaram mais em manutenção do que renderam em locação no ano (candidatos a descarte ou substituição)? | Stored procedure com parâmetros, CTE, JOIN e LEFT JOIN | `ix_manutencoes_data_entrada` | [pergunta_04.sql](Perguntas_Negocio/pergunta_04.sql) |
-| 5 | Qual a taxa de ocupação da frota por fabricante (locados, em manutenção e disponíveis)? | Função escalar, subconsulta, função de janela (`SUM OVER`), agregação condicional | `ix_equipamentos_fabricante` | [pergunta_05.sql](Perguntas_Negocio/pergunta_05.sql) |
-| 6 | Quais equipamentos têm defeitos recorrentes (chamado reaberto em até 30 dias) e qual o tempo médio de resolução de cada um? | CTE, função de janela (`LAG`), JOIN, HAVING | `idx_chamados_equip_abertura` | [pergunta_06.sql](Perguntas_Negocio/pergunta_06.sql) |
+| 5 | Qual a taxa de ocupação da frota por fabricante (locados, em manutenção e disponíveis)? | Função escalar, trigger, subconsulta, função de janela (`SUM OVER`), agregação condicional | `ix_equipamentos_fabricante` | [pergunta_05.sql](Perguntas_Negocio/pergunta_05.sql) |
+| 6 | Quais equipamentos tiveram chamados de suporte reincidentes (um novo chamado em até 30 dias após o anterior) nos últimos 12 meses, quantos foram urgentes e qual o tempo médio de resolução desses chamados? | CTE, subconsulta correlacionada, JOIN, agregação condicional (`SUM` com `CASE`), HAVING | `idx_chamados_equip_abertura` | [pergunta_06.sql](Perguntas_Negocio/pergunta_06.sql) |
 
 ### Objetos do Banco de Dados
 Objetos obrigatórios do trabalho (1 função, 1 trigger, 1 stored procedure e N índices) e a justificativa de cada escolha:
@@ -51,7 +51,7 @@ Objetos obrigatórios do trabalho (1 função, 1 trigger, 1 stored procedure e N
 | Stored procedure | `sp_clientes_inadimplentes` (P2) | Relatório usado com frequência pelo financeiro, com parâmetros (data de referência e UF). A procedure fica compilada no servidor e é reaproveitada sem reescrever a consulta. |
 | Stored procedure | `pr_candidatos_descarte` (P4) | Recebe o período (`@inicio`, `@fim`) e devolve os equipamentos que deram prejuízo, encapsulando uma regra de negócio que envolve várias tabelas. |
 | Função | `fn_percentual` (P5) | Cálculo de percentual reaproveitável em qualquer consulta (ocupação, participação no faturamento etc.), centralizando a fórmula e o tratamento de casas decimais. |
-| Trigger | _a definir_ | _a definir_ |
+| Trigger | `trg_devolucao_contrato` (P5) | `AFTER UPDATE` em `contratos`: quando a data de devolução é preenchida, volta os equipamentos do contrato para `disponivel` e encerra o contrato. Mantém correto o `equipamentos.status` (desnormalização intencional, ver [Normalizacao.md](Modelo_fisico/Normalizacao.md)) sem depender de nenhuma aplicação lembrar de atualizá-lo. |
 | Índices | um ou mais por pergunta (tabela acima) | Cada consulta tem um índice nas colunas do filtro ou da junção, permitindo **Index Seek** no lugar de varrer a tabela inteira (Table/Index Scan). Alguns usam `INCLUDE` (índice de cobertura) e filtro (`WHERE data_pagamento IS NULL`). |
 
 ### Código Fonte do CRUD
@@ -89,7 +89,7 @@ python -m streamlit run crud.py
 [Código Fonte](Crud/)
 
 ### Relatório Final
-O relatório final está disponível no arquivo [Relatorio_Final/Relatorio.docx](Relatorio_Final/Relatorio.docx).
+O relatório final está disponível em [PDF](Relatorio_Final/Relatorio.pdf) e em [Word](Relatorio_Final/Relatorio.docx).
 
 ### Referências Bibliográficas
 
