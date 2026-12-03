@@ -24,9 +24,13 @@ pip install -r requirements.txt
 streamlit run crud.py
 ```
 
-Abre em `http://localhost:8501`. Na barra lateral informe o servidor
-(ex.: `localhost\SQLEXPRESS`), o banco, e use autenticação do Windows ou
-usuário/senha do SQL Server. Clique em **Conectar**.
+Abre em `http://localhost:8501`. Na barra lateral escolha o servidor: a lista
+traz as instâncias do SQL Server instaladas no PC (`localhost` para a instância
+padrão, `localhost\SQLEXPRESS` para o Express etc.), e também aceita digitar
+outro (ex.: `192.168.0.10,1433`). Escolha autenticação do Windows ou
+usuário/senha do SQL Server; o campo Banco lista os bancos daquela instância.
+Clique em **Conectar** (se o banco não tiver as tabelas, a tela avisa para rodar
+o DDL e o DML).
 
 ## Operações
 

@@ -84,7 +84,7 @@ pip install -r requirements.txt
 ```
 python -m streamlit run crud.py
 ```
-1. Na barra lateral, informar o servidor (ex.: `localhost\SQLEXPRESS`) e o banco (`equipamentosMedicos`), escolher autenticação do Windows ou usuário/senha do SQL Server e clicar em **Conectar**.
+1. Na barra lateral, escolher o servidor (a lista traz as instâncias do SQL Server instaladas no PC: `localhost` para a instância padrão, `localhost\SQLEXPRESS` para o Express; também dá para digitar outro), escolher autenticação do Windows ou usuário/senha do SQL Server, selecionar o banco (`equipamentosMedicos`) e clicar em **Conectar**.
 
 [Código Fonte](Crud/)
 

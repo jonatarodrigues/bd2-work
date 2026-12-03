@@ -9,6 +9,11 @@ Executar:  streamlit run crud.py
 import re
 from datetime import date
 
+try:
+    import winreg  # só existe no Windows; usado para achar as instâncias locais
+except ImportError:
+    winreg = None
+
 import pandas as pd
 import pyodbc
 import streamlit as st
@@ -52,6 +57,49 @@ def montar_conn_str(servidor, banco, windows_auth, usuario, senha):
     if windows_auth:
         return base + "Trusted_Connection=yes;"
     return base + f"UID={odbc(usuario)};PWD={odbc(senha)};"
+
+
+def listar_instancias():
+    """Instâncias do SQL Server instaladas neste PC, lidas do registro do Windows.
+
+    A instância padrão (MSSQLSERVER, comum no Developer/Standard) responde só pelo
+    nome da máquina -> "localhost". As nomeadas (ex.: SQLEXPRESS) -> "localhost\\NOME".
+    """
+    if winreg is None:
+        return []
+    nomes = []
+    chave = r"SOFTWARE\Microsoft\Microsoft SQL Server\Instance Names\SQL"
+    # lê a visão 64 e 32 bits do registro (instalações 32 bits ficam no WOW6432Node)
+    for visao in (winreg.KEY_WOW64_64KEY, winreg.KEY_WOW64_32KEY):
+        try:
+            with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, chave, 0,
+                                winreg.KEY_READ | visao) as k:
+                i = 0
+                while True:
+                    try:
+                        nomes.append(winreg.EnumValue(k, i)[0])
+                    except OSError:
+                        break
+                    i += 1
+        except OSError:
+            continue
+    servidores = ["localhost" if n.upper() == "MSSQLSERVER" else f"localhost\\{n}"
+                  for n in dict.fromkeys(nomes)]
+    return sorted(servidores, key=lambda s: s != "localhost")  # padrão primeiro
+
+
+@st.cache_data(ttl=30, show_spinner=False)
+def listar_bancos(servidor, windows_auth, usuario, senha):
+    """Bancos de usuário da instância, ou [] se não conseguir conectar."""
+    try:
+        conn_str = montar_conn_str(servidor, "master", windows_auth, usuario, senha)
+        with pyodbc.connect(conn_str, timeout=3) as conn:
+            linhas = conn.execute(
+                "SELECT name FROM sys.databases WHERE database_id > 4 ORDER BY name"
+            ).fetchall()
+        return [l.name for l in linhas]
+    except pyodbc.Error:
+        return []
 
 
 def conectar():
@@ -117,18 +165,45 @@ with st.sidebar:
         st.error("Nenhum driver ODBC do SQL Server encontrado neste PC.")
         st.stop()
     st.caption(f"Driver: {driver}")
-    servidor = st.text_input("Servidor", r"localhost\SQLEXPRESS")
-    banco = st.text_input("Banco", "equipamentosMedicos")
+    # Servidor: instâncias achadas neste PC; dá para digitar outro (ex.: IP,porta)
+    instancias = listar_instancias()
+    if instancias:
+        servidor = st.selectbox(
+            "Servidor", instancias, accept_new_options=True,
+            help="Instâncias encontradas neste PC. Para outra máquina, digite "
+                 "o nome ou IP (ex.: 192.168.0.10,1433).",
+        )
+    else:
+        servidor = st.text_input("Servidor", r"localhost\SQLEXPRESS")
+
     windows_auth = st.checkbox("Autenticação do Windows", value=True)
     usuario = st.text_input("Usuário", "sa", disabled=windows_auth)
     senha = st.text_input("Senha", type="password", disabled=windows_auth)
 
+    # Banco: lista os bancos da instância escolhida (precisa das credenciais acima)
+    bancos = listar_bancos(servidor, windows_auth, usuario, senha) if servidor else []
+    if bancos:
+        padrao = bancos.index("equipamentosMedicos") if "equipamentosMedicos" in bancos else 0
+        banco = st.selectbox("Banco", bancos, index=padrao, accept_new_options=True)
+    else:
+        banco = st.text_input("Banco", "equipamentosMedicos")
+        if servidor:
+            st.caption("⚠️ Não consegui listar os bancos desta instância "
+                       "(servidor desligado ou credenciais erradas?).")
+
     if st.button("Conectar", type="primary", width="stretch"):
         conn_str = montar_conn_str(servidor, banco, windows_auth, usuario, senha)
         try:
-            pyodbc.connect(conn_str, timeout=5).close()
-            st.session_state["conn_str"] = conn_str
-            st.success("Conectado!")
+            with pyodbc.connect(conn_str, timeout=5) as conn:
+                tem_tabela = conn.execute(
+                    "SELECT OBJECT_ID('dbo.equipamentos')").fetchone()[0] is not None
+            if tem_tabela:
+                st.session_state["conn_str"] = conn_str
+                st.success("Conectado!")
+            else:
+                st.session_state.pop("conn_str", None)
+                st.error(f"O banco **{banco}** existe, mas não tem a tabela "
+                         "`equipamentos`. Rode o DDL e o DML do projeto nele.")
         except pyodbc.Error as e:
             st.session_state.pop("conn_str", None)
             st.error(f"Falha ao conectar: {e}")
