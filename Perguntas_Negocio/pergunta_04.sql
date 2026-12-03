@@ -1,9 +1,9 @@
-﻿-- Pergunta 04: quais equipamentos custaram mais em manutenção do que renderam em locação no ano
--- (candidatos a descarte ou substituição)
+/* Pergunta 04: quais equipamentos custaram mais em manutenção do que renderam em locação no ano
+(candidatos a descarte ou substituição)
+Indice na data de entrada pq a consulta filtra as manutenções pelo período -> Index Seek
+INCLUDE (cod_equipamento, custo) pra não precisar voltar na tabela (sem Key Lookup)
+IF EXISTS pra poder rodar o script várias vezes sem erro */
 
--- Indice na data de entrada pq a consulta filtra as manutenções pelo período -> Index Seek
--- INCLUDE (cod_equipamento, custo) pra não precisar voltar na tabela (sem Key Lookup)
--- IF EXISTS pra poder rodar o script várias vezes sem erro
 IF EXISTS(SELECT 1 FROM sys.indexes
           WHERE name = 'ix_manutencoes_data_entrada')
     DROP INDEX ix_manutencoes_data_entrada ON manutencoes;
